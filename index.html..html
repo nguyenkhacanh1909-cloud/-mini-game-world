@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#172554">
+<title>Mini Game World</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Arial;background:#eef2ff;color:#172554}
+header{background:linear-gradient(135deg,#172554,#4f46e5);color:white;padding:24px 16px 20px;text-align:center}
+h1{margin:0;font-size:27px}header p{margin:6px 0 0;color:#dbeafe;font-size:14px}
+main{max-width:760px;margin:auto;padding:16px}
+.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:11px 13px;border-radius:12px;font-size:13px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{border:0;border-radius:17px;padding:18px 10px;background:white;box-shadow:0 3px 12px #1e293b12;color:#172554;text-align:center;font-size:16px;font-weight:700;min-height:125px}
+.tile span{display:block;font-size:38px;margin-bottom:7px}
+.panel{display:none;background:white;border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 3px 12px #1e293b12}
+.panel.active{display:block}.topline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{font:inherit;cursor:pointer}.back,.action{border:0;border-radius:10px;padding:10px 14px;background:#e0e7ff;color:#312e81;font-weight:700}
+.action{background:#4f46e5;color:white;margin:5px}
+#bubbleCanvas{width:100%;height:330px;background:#eff6ff;border-radius:14px;touch-action:manipulation}
+#catchArea{height:330px;background:linear-gradient(#dbeafe,#fef3c7);border-radius:14px;position:relative;overflow:hidden;touch-action:manipulation}
+.fruit{position:absolute;font-size:36px;border:0;background:transparent}
+#memoryGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.memory{height:66px;border:0;border-radius:12px;background:#c7d2fe;font-size:28px}
+#runner{height:250px;background:linear-gradient(#bfdbfe 0 70%,#86efac 70%);position:relative;border-radius:14px;overflow:hidden}
+#runnerPlayer{position:absolute;bottom:38px;left:18%;font-size:38px}
+#obstacle{position:absolute;bottom:38px;right:-45px;font-size:32px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:22px}
+.small{font-size:13px;color:#64748b}
+</style>
+</head>
+<body>
+<header><h1>🎮 MINI GAME WORLD</h1><p>Chơi vui mỗi ngày • Miễn phí trên điện thoại</p></header>
+<main>
+<div class="notice">Bản thử nghiệm đầu tiên gồm 4 trò chơi. Quảng cáo sẽ được tích hợp sau khi website có nội dung, chính sách và đủ điều kiện từ mạng quảng cáo.</div>
+<div id="home" class="grid">
+<button class="tile" onclick="openGame('bubble')"><span>🫧</span>Bắn bóng</button>
+<button class="tile" onclick="openGame('memory')"><span>🧠</span>Lật hình</button>
+<button class="tile" onclick="openGame('catch')"><span>🍎</span>Hứng trái cây</button>
+<button class="tile" onclick="openGame('runner')"><span>🏃</span>Chạy né vật cản</button>
+</div>
+<section id="bubble" class="panel"><div class="topline"><h2>🫧 Bắn bóng</h2><button class="back" onclick="goHome()">← Trang chủ</button></div><p class="small">Chạm vào bóng để ghi điểm. Cố gắng đạt 20 điểm!</p><b>Điểm: <span id="bubbleScore">0</span></b><canvas id="bubbleCanvas"></canvas><button class="action" onclick="resetBubble()">Chơi lại</button></section>
+<section id="memory" class="panel"><div class="topline"><h2>🧠 Lật hình</h2><button class="back" onclick="goHome()">← Trang chủ</button></div><p class="small">Tìm 6 cặp hình giống nhau.</p><b>Lượt lật: <span id="moves">0</span></b><div id="memoryGrid"></div><button class="action" onclick="newMemory()">Chơi lại</button></section>
+<section id="catch" class="panel"><div class="topline"><h2>🍎 Hứng trái cây</h2><button class="back" onclick="goHome()">← Trang chủ</button></div><p class="small">Chạm vào trái cây trước khi chúng biến mất.</p><b>Điểm: <span id="catchScore">0</span></b><div id="catchArea"></div><button class="action" onclick="startCatch()">Bắt đầu</button></section>
+<section id="runner" class="panel"><div class="topline"><h2>🏃 Chạy né vật cản</h2><button class="back" onclick="goHome()">← Trang chủ</button></div><p class="small">Chạm nút NHẢY để tránh chướng ngại vật.</p><b>Điểm: <span id="runScore">0</span></b><div id="runner"><div id="runnerPlayer">🏃</div><div id="obstacle">🪨</div></div><button class="action" onclick="jump()">NHẢY</button><button class="action" onclick="startRunner()">Chơi lại</button></section>
+</main><footer>Mini Game World • Phiên bản thử nghiệm 1.0</footer>
+<script>
+let timers=[];
+function stopTimers(){timers.forEach(clearInterval);timers=[]}
+function goHome(){stopTimers();document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.getElementById('home').style.display='grid'}
+function openGame(id){stopTimers();document.getElementById('home').style.display='none';document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='bubble')resetBubble();if(id==='memory')newMemory();if(id==='catch')startCatch();if(id==='runner')startRunner()}
+let bscore=0, bubbles=[];
+function resetBubble(){bscore=0;document.getElementById('bubbleScore').textContent=0;const c=document.getElementById('bubbleCanvas');c.width=c.clientWidth*devicePixelRatio;c.height=330*devicePixelRatio;let ctx=c.getContext('2d');ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);bubbles=Array.from({length:9},(_,i)=>({x:35+(i%3)*(c.clientWidth-70)/2,y:45+Math.floor(i/3)*105,r:23+Math.random()*8,h:Math.random()*360}));drawBubbles()}
+function drawBubbles(){let c=document.getElementById('bubbleCanvas'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);bubbles.forEach(b=>{ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fillStyle=`hsl(${b.h},85%,65%)`;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke()})}
+document.getElementById('bubbleCanvas').addEventListener('pointerdown',e=>{let c=e.currentTarget,r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let i=bubbles.findIndex(b=>Math.hypot(b.x-x,b.y-y)<b.r+8);if(i>=0){bubbles.splice(i,1);bscore++;document.getElementById('bubbleScore').textContent=bscore;if(!bubbles.length)resetBubble();else drawBubbles()}});
+const icons=['🐶','🐱','🐸','🐼','🦊','🐵'];
+function newMemory(){let a=[...icons,...icons].sort(()=>Math.random()-.5),first=null,lock=false,found=0,moves=0;document.getElementById('moves').textContent=0;let g=document.getElementById('memoryGrid');g.innerHTML='';a.forEach(v=>{let b=document.createElement('button');b.className='memory';b.textContent='❔';b.onclick=()=>{if(lock||b.dataset.done||b===first)return;b.textContent=v;if(!first){first=b;return}moves++;document.getElementById('moves').textContent=moves;if(first.textContent===b.textContent){first.dataset.done=b.dataset.done='1';first=b=null;found++;if(found===6)setTimeout(()=>alert('Bạn đã thắng! 🎉'),200)}else{lock=true;let old=first;first=null;setTimeout(()=>{old.textContent=b.textContent='❔';lock=false},650)}};g.appendChild(b)})}
+let catchScore=0;
+function startCatch(){stopTimers();catchScore=0;document.getElementById('catchScore').textContent=0;let area=document.getElementById('catchArea');area.innerHTML='';timers.push(setInterval(()=>{let f=document.createElement('button');f.className='fruit';f.textContent=['🍎','🍊','🍓','🍇','🍐'][Math.floor(Math.random()*5)];f.style.left=Math.random()*82+'%';f.style.top=Math.random()*78+'%';f.onclick=()=>{catchScore++;document.getElementById('catchScore').textContent=catchScore;f.remove()};area.appendChild(f);setTimeout(()=>f.remove(),1500)},850))}
+let run=0,jumping=false;
+function startRunner(){stopTimers();run=0;document.getElementById('runScore').textContent=0;let o=document.getElementById('obstacle');o.style.right='-45px';timers.push(setInterval(()=>{run++;document.getElementById('runScore').textContent=run;let p=parseFloat(o.style.right)||-45;o.style.right=(p+8)+'px';if(p>document.getElementById('runner').clientWidth){o.style.right='-45px'}},100))}
+function jump(){if(jumping)return;jumping=true;let p=document.getElementById('runnerPlayer');p.style.transform='translateY(-85px)';setTimeout(()=>{p.style.transform='';jumping=false},500)}
+</script></body></html>
